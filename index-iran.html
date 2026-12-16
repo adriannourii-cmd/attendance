@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>برنامه حضور و غیاب دانش‌آموزان (تاریخ شمسی)</title>
+<style>
+  * { box-sizing: border-box; font-family: Tahoma, "Segoe UI", sans-serif; }
+  body { background:#f0f4f8; margin:0; padding:20px; color:#2c3e50; }
+  .container { max-width:900px; margin:auto; }
+  h1 { text-align:center; color:#1a5276; margin-bottom:5px; }
+  .subtitle { text-align:center; color:#7f8c8d; font-size:13px; margin-bottom:20px; }
+  .card { background:#fff; border-radius:12px; padding:18px; margin-bottom:18px; box-shadow:0 3px 10px rgba(0,0,0,0.08); }
+  .card h2 { margin:0 0 12px; font-size:16px; color:#1a5276; border-right:4px solid #3498db; padding-right:8px; }
+  label { font-size:13px; font-weight:bold; display:block; margin-bottom:4px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid #cfd8dc; border-radius:8px; font-size:14px; margin-bottom:10px; outline:none; transition:0.2s; }
+  input:focus, select:focus { border-color:#3498db; box-shadow:0 0 0 2px rgba(52,152,219,0.2); }
+  button { cursor:pointer; border:none; border-radius:8px; padding:9px 16px; font-size:14px; font-weight:bold; transition:0.2s; }
+  .btn-primary { background:#3498db; color:#fff; }
+  .btn-primary:hover { background:#2980b9; }
+  .btn-danger { background:#e74c3c; color:#fff; }
+  .btn-danger:hover { background:#c0392b; }
+  .btn-warning { background:#f39c12; color:#fff; }
+  .btn-warning:hover { background:#d68910; }
+  .btn-sm { padding:5px 10px; font-size:12px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:150px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:9px 8px; text-align:center; border-bottom:1px solid #e0e6ed; }
+  th { background:#ecf0f1; color:#2c3e50; font-size:13px; }
+  tr:hover td { background:#f8fbfd; }
+  .status-buttons { display:flex; gap:6px; justify-content:center; }
+  .status-btn { padding:5px 10px; border-radius:6px; font-size:12px; font-weight:bold; border:2px solid transparent; background:#ecf0f1; color:#555; }
+  .status-btn.active.present { background:#27ae60; color:#fff; border-color:#1e8449; }
+  .status-btn.active.absent { background:#e74c3c; color:#fff; border-color:#c0392b; }
+  .status-btn.active.late { background:#f39c12; color:#fff; border-color:#d68910; }
+  .empty { text-align:center; color:#95a5a6; padding:20px; font-size:14px; }
+  .stat { font-weight:bold; font-size:13px; }
+  .stat.absent { color:#c0392b; }
+  .stat.late { color:#d68910; }
+  .stat.present { color:#1e8449; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#2c3e50; color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; opacity:0; pointer-events:none; transition:0.3s; z-index:100; }
+  .toast.show { opacity:1; }
+  .footer { text-align:center; font-size:12px; color:#95a5a6; margin-top:10px; }
+  .date-picker { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .date-picker select { margin-bottom:0; width:auto; min-width:90px; }
+  .today-badge { background:#d5f5e3; color:#1e8449; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:bold; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 برنامه حضور و غیاب دانش‌آموزان</h1>
+  <div class="subtitle">تاریخ شمسی (هجری خورشیدی) — مطابق تقویم ایران</div>
+
+  <!-- ثبت‌نام دانش‌آموز -->
+  <div class="card">
+    <h2>➕ ثبت‌نام دانش‌آموز جدید</h2>
+    <div class="row">
+      <div>
+        <label>نام و نام خانوادگی</label>
+        <input type="text" id="studentName" placeholder="مثلاً علی رضایی">
+      </div>
+      <div>
+        <label>کد دانش‌آموزی (اختیاری)</label>
+        <input type="text" id="studentCode" placeholder="مثلاً ۱۰۱">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="addStudent()">ثبت‌نام</button>
+  </div>
+
+  <!-- انتخاب تاریخ شمسی -->
+  <div class="card">
+    <h2>📅 انتخاب تاریخ (شمسی)</h2>
+    <div class="date-picker">
+      <select id="selYear" onchange="onDateChange()"></select>
+      <select id="selMonth" onchange="onDateChange()"></select>
+      <select id="selDay" onchange="onDateChange()"></select>
+      <button class="btn-primary btn-sm" onclick="goToday()">امروز</button>
+      <span class="today-badge" id="dateLabel"></span>
+    </div>
+    <div style="font-size:12px; color:#7f8c8d; margin-top:8px;">
+      تاریخ انتخاب‌شده به‌صورت شمسی ذخیره می‌شود (مثلاً 1403/05/10).
+    </div>
+  </div>
+
+  <!-- لیست دانش‌آموزان -->
+  <div class="card">
+    <h2>🧑‍🎓 لیست دانش‌آموزان و ثبت وضعیت</h2>
+    <div id="attendanceList"></div>
+  </div>
+
+  <!-- آمار کلی -->
+  <div class="card">
+    <h2>📊 آمار کلی غیبت و تأخیر</h2>
+    <div id="summaryList"></div>
+  </div>
+
+  <!-- مدیریت -->
+  <div class="card">
+    <h2>⚙️ مدیریت</h2>
+    <button class="btn-warning" onclick="exportData()">📤 خروجی JSON</button>
+    <button class="btn-danger" onclick="clearAll()">🗑️ پاک کردن همه اطلاعات</button>
+  </div>
+
+  <div class="footer">اطلاعات به‌صورت خودکار در مرورگر شما ذخیره می‌شود.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  توابع تبدیل تاریخ میلادی <-> شمسی (الگوریتم استاندارد)
+// ============================================================
+function gregorianToJalali(gy, gm, gd) {
+  const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  const gy2 = (gm > 2) ? (gy + 1) : gy;
+  let days = (365 * gy) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100)
+           + Math.floor((gy2 + 399) / 400) - 80 + gd + g_d_m[gm - 1];
+  jy += 33 * Math.floor(days / 12053);
+  days %= 12053;
+  jy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    jy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+  const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
+  return [jy, jm, jd];
+}
+
+function jalaliToGregorian(jy, jm, jd) {
+  let gy = (jy <= 979) ? 621 : 1600;
+  jy -= (jy <= 979) ? 0 : 979;
+  let days = (365 * jy) + (Math.floor(jy / 33) * 8) + Math.floor(((jy % 33) + 3) / 4)
+           + 78 + jd + ((jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
+  gy += 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) {
+    gy += 100 * Math.floor(--days / 36524);
+    days %= 36524;
+    if (days >= 365) days++;
+  }
+  gy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    gy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  let gd = days + 1;
+  const sal_a = [0,31,((gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0)) ? 29 : 28,
+                 31,30,31,30,31,31,30,31,30,31];
+  let gm = 0;
+  for (gm = 1; gm <= 12 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
+  return [gy, gm, gd];
+}
+
+// ============================================================
+//  تاریخ امروز به وقت ایران (شمسی)
+// ============================================================
+function getTodayJalali() {
+  // تاریخ/ساعت ایران = UTC + 3:30
+  const now = new Date();
+  const iranTime = new Date(now.getTime() + (3.5 * 60 * 60 * 1000));
+  const gy = iranTime.getUTCFullYear();
+  const gm = iranTime.getUTCMonth() + 1;
+  const gd = iranTime.getUTCDate();
+  return gregorianToJalali(gy, gm, gd);
+}
+
+function isLeapJalali(jy) {
+  // سال کبیسه شمسی: 33 ساله
+  return (((jy + 12) % 33) % 4) === 0;
+}
+function daysInJalaliMonth(jy, jm) {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  return isLeapJalali(jy) ? 30 : 29;
+}
+
+function toJalaliString(jy, jm, jd) {
+  return `${jy}/${String(jm).padStart(2,"0")}/${String(jd).padStart(2,"0")}`;
+}
+
+// ============================================================
+//  ذخیره‌سازی
+// ============================================================
+const STORAGE_KEY = "attendance_iran_app_v1";
+let data = { students: [], records: {} };
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) { try { data = JSON.parse(raw); } catch(e) { console.error(e); } }
+  if (!data.students) data.students = [];
+  if (!data.records) data.records = {};
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+// ============================================================
+//  توست
+// ============================================================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+// ============================================================
+//  پر کردن سلکت‌های تاریخ
+// ============================================================
+const monthNames = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور",
+                    "مهر","آبان","آذر","دی","بهمن","اسفند"];
+
+function fillYearSelect(selectedYear) {
+  const sel = document.getElementById("selYear");
+  sel.innerHTML = "";
+  const todayY = getTodayJalali()[0];
+  for (let y = todayY - 5; y <= todayY + 2; y++) {
+    const opt = document.createElement("option");
+    opt.value = y; opt.textContent = y;
+    if (y === selectedYear) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+function fillMonthSelect(selectedMonth) {
+  const sel = document.getElementById("selMonth");
+  sel.innerHTML = "";
+  monthNames.forEach((name, i) => {
+    const opt = document.createElement("option");
+    opt.value = i + 1; opt.textContent = name;
+    if ((i + 1) === selectedMonth) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+function fillDaySelect(jy, jm, selectedDay) {
+  const sel = document.getElementById("selDay");
+  sel.innerHTML = "";
+  const n = daysInJalaliMonth(jy, jm);
+  for (let d = 1; d <= n; d++) {
+    const opt = document.createElement("option");
+    opt.value = d; opt.textContent = d;
+    if (d === selectedDay) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+// ============================================================
+//  تاریخ انتخاب‌شده
+// ============================================================
+function getSelectedDate() {
+  const jy = parseInt(document.getElementById("selYear").value);
+  const jm = parseInt(document.getElementById("selMonth").value);
+  const jd = parseInt(document.getElementById("selDay").value);
+  return toJalaliString(jy, jm, jd);
+}
+
+function onDateChange() {
+  const jy = parseInt(document.getElementById("selYear").value);
+  const jm = parseInt(document.getElementById("selMonth").value);
+  const jd = parseInt(document.getElementById("selDay").value);
+  // اصلاح تعداد روزها اگر ماه عوض شد
+  const maxDay = daysInJalaliMonth(jy, jm);
+  if (jd > maxDay) {
+    fillDaySelect(jy, jm, maxDay);
+  }
+  updateDateLabel();
+  renderAll();
+}
+
+function updateDateLabel() {
+  const jy = parseInt(document.getElementById("selYear").value);
+  const jm = parseInt(document.getElementById("selMonth").value);
+  const jd = parseInt(document.getElementById("selDay").value);
+  const t = getTodayJalali();
+  const isToday = (jy === t[0] && jm === t[1] && jd === t[2]);
+  document.getElementById("dateLabel").textContent =
+    `${jd} ${monthNames[jm-1]} ${jy}` + (isToday ? " (امروز)" : "");
+}
+
+function goToday() {
+  const [jy, jm, jd] = getTodayJalali();
+  fillYearSelect(jy);
+  fillMonthSelect(jm);
+  fillDaySelect(jy, jm, jd);
+  updateDateLabel();
+  renderAll();
+}
+
+// ============================================================
+//  ثبت‌نام و حذف دانش‌آموز
+// ============================================================
+function addStudent() {
+  const name = document.getElementById("studentName").value.trim();
+  const code = document.getElementById("studentCode").value.trim();
+  if (!name) { showToast("لطفاً نام دانش‌آموز را وارد کنید"); return; }
+  const id = "s_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+  data.students.push({ id, name, code });
+  saveData();
+  document.getElementById("studentName").value = "";
+  document.getElementById("studentCode").value = "";
+  showToast("دانش‌آموز ثبت‌نام شد ✅");
+  renderAll();
+}
+
+function deleteStudent(id) {
+  if (!confirm("آیا از حذف این دانش‌آموز مطمئن هستید؟")) return;
+  data.students = data.students.filter(s => s.id !== id);
+  for (const date in data.records) {
+    delete data.records[date][id];
+    if (Object.keys(data.records[date]).length === 0) delete data.records[date];
+  }
+  saveData();
+  showToast("دانش‌آموز حذف شد");
+  renderAll();
+}
+
+// ============================================================
+//  وضعیت‌ها
+// ============================================================
+function setStatus(studentId, status) {
+  const date = getSelectedDate();
+  if (!data.records[date]) data.records[date] = {};
+  data.records[date][studentId] = status;
+  saveData();
+  renderAll();
+}
+function getStatus(studentId, date) {
+  return (data.records[date] && data.records[date][studentId]) || null;
+}
+
+// ============================================================
+//  رندر لیست حضور
+// ============================================================
+function renderAttendance() {
+  const date = getSelectedDate();
+  const container = document.getElementById("attendanceList");
+
+  if (data.students.length === 0) {
+    container.innerHTML = '<div class="empty">هنوز دانش‌آموزی ثبت‌نام نشده است.</div>';
+    return;
+  }
+
+  let html = `<table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>نام دانش‌آموز</th>
+        <th>کد</th>
+        <th>وضعیت این روز</th>
+        <th>عملیات</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  data.students.forEach((s, idx) => {
+    const st = getStatus(s.id, date);
+    html += `<tr>
+      <td>${idx+1}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td>${escapeHtml(s.code || "-")}</td>
+      <td>
+        <div class="status-buttons">
+          <button class="status-btn present ${st==="present"?"active":""}"
+            onclick="setStatus('${s.id}','present')">حاضر</button>
+          <button class="status-btn absent ${st==="absent"?"active":""}"
+            onclick="setStatus('${s.id}','absent')">غایب</button>
+          <button class="status-btn late ${st==="late"?"active":""}"
+            onclick="setStatus('${s.id}','late')">تأخیر</button>
+        </div>
+      </td>
+      <td>
+        <button class="btn-danger btn-sm" onclick="deleteStudent('${s.id}')">حذف</button>
+      </td>
+    </tr>`;
+  });
+
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+// ============================================================
+//  رندر آمار
+// ============================================================
+function renderSummary() {
+  const container = document.getElementById("summaryList");
+  if (data.students.length === 0) {
+    container.innerHTML = '<div class="empty">آماری برای نمایش وجود ندارد.</div>';
+    return;
+  }
+
+  const stats = {};
+  data.students.forEach(s => stats[s.id] = { present:0, absent:0, late:0 });
+
+  for (const date in data.records) {
+    for (const sid in data.records[date]) {
+      const st = data.records[date][sid];
+      if (stats[sid] && stats[sid][st] !== undefined) stats[sid][st]++;
+    }
+  }
+
+  let html = `<table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>نام دانش‌آموز</th>
+        <th>حاضر</th>
+        <th>غایب</th>
+        <th>تأخیر</th>
+        <th>جمع غیبت و تأخیر</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  data.students.forEach((s, idx) => {
+    const st = stats[s.id];
+    html += `<tr>
+      <td>${idx+1}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td class="stat present">${st.present}</td>
+      <td class="stat absent">${st.absent}</td>
+      <td class="stat late">${st.late}</td>
+      <td class="stat">${st.absent + st.late}</td>
+    </tr>`;
+  });
+
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+function renderAll() { renderAttendance(); renderSummary(); }
+
+// ============================================================
+//  خروجی و پاک کردن
+// ============================================================
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "attendance_backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("فایل خروجی دانلود شد");
+}
+
+function clearAll() {
+  if (!confirm("همه اطلاعات (دانش‌آموزان و سوابق) پاک شود؟")) return;
+  data = { students: [], records: {} };
+  saveData();
+  renderAll();
+  showToast("همه اطلاعات پاک شد");
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+}
+
+// ============================================================
+//  شروع
+// ============================================================
+window.onload = function() {
+  loadData();
+  goToday();
+};
+</script>
+</body>
+</html>
